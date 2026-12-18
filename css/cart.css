@@ -1,0 +1,41 @@
+.empty-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 48px 24px;
+  text-align: center;
+  box-shadow: 0 18px 40px -22px rgba(2, 44, 34, 0.22);
+}
+
+.empty-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  background: linear-gradient(135deg, var(--emerald-950), var(--emerald-900));
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  color: var(--gold-main);
+}
+
+.empty-panel h2 {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  color: var(--emerald-950);
+  margin-bottom: 8px;
+}
+
+.empty-panel p {
+  font-size: 14.5px;
+  color: var(--muted);
+  max-width: 400px;
+  margin: 0 auto 24px;
+}
+
+.cart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}

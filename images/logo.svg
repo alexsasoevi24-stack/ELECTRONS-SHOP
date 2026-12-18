@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 34" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="1" y1="3" x2="29" y2="31" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#022c22"/>
+      <stop offset="1" stop-color="#065f46"/>
+    </linearGradient>
+    <linearGradient id="boltGrad" x1="8" y1="6" x2="22" y2="28" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fbf0ce"/>
+      <stop offset="0.55" stop-color="#e1bd5c"/>
+      <stop offset="1" stop-color="#b98e2c"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="3" width="28" height="28" rx="8" fill="url(#bgGrad)" stroke="#d4af37" stroke-width="1.5"/>
+  <path d="M16.2 6.5L8.5 17.5H14.6L13.5 27.5L21.5 16.5H15.4L16.2 6.5Z" fill="url(#boltGrad)" stroke="#fbf0ce" stroke-width="1" stroke-linejoin="round"/>
+  <text x="37" y="23" fill="#f6e6b4" font-family="Georgia, 'Playfair Display', serif" font-weight="700" font-size="16" letter-spacing="0.6">ELECTRONS-SHOP</text>
+</svg>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/404.css" />
+    <script src="./js/404.js" defer></script>
+    <title>AlexAsoevi</title>
+  </head>
+  <body class="error-page">
+    <canvas id="gold-particles"></canvas>
+
+    <div class="error-wrapper">
+      <header class="error-header">
+        <a href="index.html" class="brand-logo" aria-label="მთავარი">
+          <img
+            src="images/logo.svg"
+            alt="Logo"
+            onerror="this.style.display = 'none'"
+          />
+        </a>
+      </header>
+
+      <main class="error-content">
+        <div class="error-code-box">
+          <h1 class="error-code" data-text="404">404</h1>
+          <div class="gold-glow"></div>
+        </div>
+
+        <h2 class="error-title">PAGE NOT FOUND</h2>
+        <p class="error-description">
+          გვერდი, რომელსაც ეძებთ, ვერ მოიძებნა ან მისამართი შეიცვალა.
+        </p>
+
+        <a href="index.html" class="gold-btn">
+          <span>მთავარზე დაბრუნება</span>
+        </a>
+      </main>
+
+      <footer class="error-footer">
+        <a href="index.html">მთავარი</a>
+        <span class="dot">•</span>
+        <a href="cart.html">კალათა</a>
+        <span class="dot">•</span>
+        <a href="login.html">შესვლა</a>
+      </footer>
+    </div>
+  </body>
+</html>

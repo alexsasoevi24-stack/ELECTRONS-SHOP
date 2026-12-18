@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AlexAsoevi</title>
+    <link rel="stylesheet" href="./css/style.css" />
+    <script src="./js/main.js" defer></script>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect x='1' y='1' width='30' height='30' rx='9' fill='%23064e3b' stroke='%23d4af37' stroke-width='1.8'/%3E%3Cpath d='M16.5 5.5L8 18h7.2L14 26.5L24 14.5h-7.2L16.5 5.5Z' fill='url(%23g)' stroke='%23fbf0ce' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cdefs%3E%3ClinearGradient id='g' x1='8' y1='5.5' x2='24' y2='26.5' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%23fbf0ce'/%3E%3Cstop offset='0.55' stop-color='%23e1bd5c'/%3E%3Cstop offset='1' stop-color='%23b98e2c'/%3E%3C/linearGradient%3E%3C/defs%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <header class="header">
+      <div class="container header-inner">
+        <a href="index.html" class="logo">
+          <span class="logo-mark" aria-hidden="true">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                d="M13 2L4 14H11.5L10.5 22L20 10H12.5L13 2Z"
+                fill="url(#boltGrad)"
+                stroke="#fbf0ce"
+                stroke-width="1.3"
+                stroke-linejoin="round"
+              />
+              <defs>
+                <linearGradient
+                  id="boltGrad"
+                  x1="4"
+                  y1="2"
+                  x2="20"
+                  y2="22"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop stop-color="#fbf0ce" />
+                  <stop offset="0.55" stop-color="#e1bd5c" />
+                  <stop offset="1" stop-color="#b98e2c" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </span>
+          ELECTRONS-SHOP
+        </a>
+
+        <button
+          type="button"
+          class="burger"
+          aria-label="მენიუს გახსნა"
+          aria-expanded="false"
+          aria-controls="mainNav"
+        >
+          ☰
+        </button>
+
+        <nav class="nav" id="mainNav" aria-label="მთავარი ნავიგაცია">
+          <button type="button" class="nav-close" aria-label="მენიუს დახურვა">
+            ✕
+          </button>
+          <a href="index.html" class="active">მთავარი</a>
+          <a href="cart.html">კალათა</a>
+          <a href="login.html">შესვლა</a>
+        </nav>
+
+        <div class="overlay"></div>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="container">
+        <div class="page-head">
+          <span class="eyebrow">კოლექცია</span>
+          <h1 class="page-title">ჩვენი პროდუქტები</h1>
+          <p class="page-subtitle">
+            შეარჩიე სასურველი პროდუქტი და დაამატე კალათაში.
+          </p>
+        </div>
+
+        <p id="loader" hidden>იტვირთება პროდუქტები...</p>
+
+        <section
+          class="products"
+          id="products"
+          aria-label="პროდუქტების სია"
+        ></section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <nav class="footer-nav" aria-label="ქვედა ნავიგაცია">
+          <a href="index.html">მთავარი</a>
+          <a href="cart.html">კალათა</a>
+          <a href="login.html">შესვლა</a>
+        </nav>
+        <p class="footer-copy">© 2027 ყველა უფლება დაცულია.</p>
+      </div>
+    </footer>
+  </body>
+</html>

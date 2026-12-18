@@ -1,0 +1,210 @@
+:root {
+  --emerald-dark: #051813;
+  --emerald-mid: #0b2d24;
+  --emerald-light: #134639;
+  --gold-light: #f7e3af;
+  --gold-mid: #d4af37;
+  --gold-dark: #9c7625;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body.error-page {
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 42%, var(--emerald-light) 0%, var(--emerald-mid) 45%, var(--emerald-dark) 100%);
+  color: #f4f1ea;
+  font-family: 'Montserrat', sans-serif;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+#gold-particles {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.error-wrapper {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-height: 100vh;
+  padding: 2.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+
+
+.error-header .brand-logo img {
+  height: 44px;
+  width: auto;
+  filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.35));
+  transition: transform 0.3s ease;
+}
+
+.error-header .brand-logo:hover img {
+  transform: scale(1.05);
+}
+
+
+.error-content {
+  max-width: 640px;
+  margin: auto;
+  animation: fadeUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.error-code-box {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 0.75rem;
+}
+
+
+.error-code {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(6rem, 15vw, 10.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  background: linear-gradient(
+    110deg,
+    var(--gold-dark) 10%,
+    var(--gold-light) 35%,
+    #ffffff 50%,
+    var(--gold-mid) 65%,
+    var(--gold-dark) 90%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.55));
+  animation: goldShimmer 5s linear infinite, floatSlow 4s ease-in-out infinite;
+}
+
+.gold-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 260px;
+  height: 120px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.22) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.error-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: 0.35em;
+  color: var(--gold-light);
+  margin-bottom: 1rem;
+  text-transform: uppercase;
+}
+
+.error-description {
+  font-size: 0.98rem;
+  line-height: 1.7;
+  color: rgba(244, 241, 234, 0.82);
+  font-weight: 300;
+  margin-bottom: 2.25rem;
+}
+
+
+.gold-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.95rem 2.4rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--gold-light);
+  background: rgba(5, 24, 19, 0.65);
+  border: 1px solid var(--gold-mid);
+  box-shadow: 0 0 0 3px rgba(5, 24, 19, 0.8), 0 0 0 4px rgba(212, 175, 55, 0.45);
+  transition: all 0.35s ease;
+  overflow: hidden;
+}
+
+.gold-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(247, 227, 175, 0.28), transparent);
+  transition: left 0.55s ease;
+}
+
+.gold-btn:hover {
+  color: #051813;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold-mid));
+  box-shadow: 0 0 25px rgba(212, 175, 55, 0.45);
+  transform: translateY(-2px);
+}
+
+.gold-btn:hover::before {
+  left: 100%;
+}
+
+
+.error-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 0.8rem;
+  color: rgba(247, 227, 175, 0.65);
+}
+
+.error-footer a {
+  color: rgba(247, 227, 175, 0.75);
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+
+.error-footer a:hover {
+  color: var(--gold-light);
+}
+
+
+@keyframes goldShimmer {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
