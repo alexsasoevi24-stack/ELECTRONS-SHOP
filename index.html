@@ -84,6 +84,84 @@
           </p>
         </div>
 
+        <section class="filters-bar" aria-label="პროდუქტების ძებნა და ფილტრი">
+          <div class="filters-grid">
+            <div class="filter-field filter-search">
+              <label for="searchInput" class="filter-label">ძებნა</label>
+              <input
+                type="search"
+                id="searchInput"
+                class="filter-control"
+                placeholder="მაგ: iPhone, ყურსასმენი, ბრენდი..."
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="filter-field">
+              <label for="categoryFilter" class="filter-label">კატეგორია</label>
+              <select id="categoryFilter" class="filter-control">
+                <option value="all">ყველა კატეგორია</option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label for="ratingFilter" class="filter-label">რეიტინგი</label>
+              <select id="ratingFilter" class="filter-control">
+                <option value="0">ყველა რეიტინგი</option>
+                <option value="4.5">4.5 ★ და მეტი</option>
+                <option value="4">4.0 ★ და მეტი</option>
+                <option value="3.5">3.5 ★ და მეტი</option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label for="minPriceFilter" class="filter-label"
+                >მინ. ფასი (₾)</label
+              >
+              <input
+                type="number"
+                id="minPriceFilter"
+                class="filter-control"
+                min="0"
+                step="any"
+                placeholder="0"
+              />
+            </div>
+
+            <div class="filter-field">
+              <label for="maxPriceFilter" class="filter-label"
+                >მაქს. ფასი (₾)</label
+              >
+              <input
+                type="number"
+                id="maxPriceFilter"
+                class="filter-control"
+                min="0"
+                step="any"
+                placeholder="∞"
+              />
+            </div>
+
+            <div class="filter-field">
+              <label for="sortFilter" class="filter-label">სორტირება</label>
+              <select id="sortFilter" class="filter-control">
+                <option value="default">სტანდარტული</option>
+                <option value="rating-desc">რეიტინგი: კლებადობით</option>
+                <option value="price-asc">ფასი: ზრდადობით</option>
+                <option value="price-desc">ფასი: კლებადობით</option>
+                <option value="name-asc">სახელი: ა–ჰ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="filters-meta">
+            <span id="resultsCount" class="results-count"></span>
+            <button type="button" id="resetFiltersBtn" class="filter-reset">
+              ფილტრების გასუფთავება
+            </button>
+          </div>
+        </section>
+
         <p id="loader" hidden>იტვირთება პროდუქტები...</p>
 
         <section
@@ -93,6 +171,27 @@
         ></section>
       </div>
     </main>
+
+    <div
+      class="product-modal-overlay"
+      id="productModal"
+      aria-hidden="true"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modalTitle"
+    >
+      <div class="product-modal">
+        <button
+          type="button"
+          class="modal-close"
+          id="modalClose"
+          aria-label="ფანჯრის დახურვა"
+        >
+          ✕
+        </button>
+        <div class="modal-content" id="modalContent"></div>
+      </div>
+    </div>
 
     <footer class="footer">
       <div class="container footer-inner">
