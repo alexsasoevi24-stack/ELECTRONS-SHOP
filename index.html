@@ -146,10 +146,10 @@
               <label for="sortFilter" class="filter-label">სორტირება</label>
               <select id="sortFilter" class="filter-control">
                 <option value="default">სტანდარტული</option>
-                <option value="rating-desc">რეიტინგი: კლებადობით</option>
                 <option value="price-asc">ფასი: ზრდადობით</option>
                 <option value="price-desc">ფასი: კლებადობით</option>
-                <option value="name-asc">სახელი: ა–ჰ</option>
+                <option value="rating-asc">რეიტინგი: ზრდადობით</option>
+                <option value="rating-desc">რეიტინგი: კლებადობით</option>
               </select>
             </div>
           </div>
@@ -169,6 +169,35 @@
           id="products"
           aria-label="პროდუქტების სია"
         ></section>
+
+        <nav
+          class="pagination-bar"
+          id="paginationBar"
+          aria-label="გვერდების ნავიგაცია"
+          hidden
+        >
+          <div class="pager-arrows">
+            <button
+              type="button"
+              class="btn"
+              id="prevPageBtn"
+              aria-label="წინა გვერდი"
+            >
+              &lt;
+            </button>
+            <button
+              type="button"
+              class="btn"
+              id="nextPageBtn"
+              aria-label="შემდეგი გვერდი"
+            >
+              &gt;
+            </button>
+          </div>
+          <button type="button" class="btn" id="loadMoreBtn">
+            მეტის ჩატვირთვა
+          </button>
+        </nav>
       </div>
     </main>
 

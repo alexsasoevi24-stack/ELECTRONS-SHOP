@@ -39,6 +39,7 @@ document.querySelectorAll(".nav a").forEach((link) => {
 
 const BASE_URL = "https://shopapi.stepacademy.ge";
 const API_KEY = "ad376716-e97a-4af2-b5df-f2c887cd5dc4";
+const PAGE_SIZE = 12;
 
 const productsContainer = document.getElementById("products");
 const loader = document.getElementById("loader");
@@ -52,8 +53,22 @@ const sortFilter = document.getElementById("sortFilter");
 const resetFiltersBtn = document.getElementById("resetFiltersBtn");
 const resultsCount = document.getElementById("resultsCount");
 
+const paginationBar = document.getElementById("paginationBar");
+const prevPageBtn = document.getElementById("prevPageBtn");
+const nextPageBtn = document.getElementById("nextPageBtn");
+const loadMoreBtn = document.getElementById("loadMoreBtn");
+
 let allProducts = [];
+let pageProducts = [];
+let knownCategories = new Set();
+let allCatalogLoaded = false;
+let catalogFetchPromise = null;
 let visibleProducts = [];
+let currentPage = 1;
+let totalPages = 1;
+let serverTotalItems = null;
+let hasMoreOnServer = true;
+let isLoadingProducts = false;
 
 const productModal = document.getElementById("productModal");
 const modalContent = document.getElementById("modalContent");
@@ -80,12 +95,54 @@ function extractProductsArray(data) {
   return [];
 }
 
+function extractTotalItems(data) {
+  const total =
+    data?.totalCount ??
+    data?.total ??
+    data?.data?.totalCount ??
+    data?.result?.totalCount ??
+    null;
+  return typeof total === "number" && total > 0 ? total : null;
+}
+
+function extractTotalPages(data, currentCount) {
+  const totalItems = extractTotalItems(data);
+  if (totalItems !== null) {
+    return Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  }
+  return currentCount < PAGE_SIZE ? currentPage : currentPage + 1;
+}
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function normalizeKey(value) {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase();
+}
+
+function getProductUniqueKey(product) {
+  return String(product.id ?? product.productId ?? getProductName(product));
+}
+
+function mergeUniqueProducts(targetList, items) {
+  const existingKeys = new Set(targetList.map(getProductUniqueKey));
+  let added = 0;
+  for (const p of items) {
+    const key = getProductUniqueKey(p);
+    if (!existingKeys.has(key)) {
+      existingKeys.add(key);
+      targetList.push(p);
+      added += 1;
+    }
+  }
+  return added;
 }
 
 function hashSeed(str) {
@@ -104,7 +161,7 @@ function getProductName(product) {
 
 function getProductCategory(product) {
   return (
-    product.categoryName || product.category?.name || product.badge || "ზოგადი"
+    product.categoryName || product.category?.name || product.badge || ""
   );
 }
 
@@ -147,7 +204,7 @@ function getProductDescription(product) {
   if (raw) return raw;
 
   const name = getProductName(product);
-  const category = getProductCategory(product);
+  const category = getProductCategory(product) || "ზოგადი";
   const brand = getProductBrand(product);
   const price = getProductPriceNumber(product);
   const rating = getProductRating(product);
@@ -197,9 +254,23 @@ function populateCategories(products) {
   if (!categoryFilter) return;
 
   const previous = categoryFilter.value || "all";
-  const categories = Array.from(
-    new Set(products.map((p) => getProductCategory(p)).filter(Boolean)),
-  ).sort((a, b) => a.localeCompare(b, "ka"));
+
+  const byNormalized = new Map();
+  for (const cat of knownCategories) {
+    const key = normalizeKey(cat);
+    if (key && !byNormalized.has(key)) byNormalized.set(key, cat);
+  }
+  for (const p of products) {
+    const cat = getProductCategory(p);
+    const key = normalizeKey(cat);
+    if (key && !byNormalized.has(key)) byNormalized.set(key, cat);
+  }
+
+  knownCategories = new Set(byNormalized.values());
+
+  const categories = Array.from(byNormalized.values()).sort((a, b) =>
+    a.localeCompare(b, "ka"),
+  );
 
   categoryFilter.innerHTML =
     `<option value="all">ყველა კატეგორია</option>` +
@@ -210,14 +281,142 @@ function populateCategories(products) {
       )
       .join("");
 
-  if (categories.includes(previous)) {
-    categoryFilter.value = previous;
+  const prevKey = normalizeKey(previous);
+  const match = categories.find((c) => normalizeKey(c) === prevKey);
+  if (match) {
+    categoryFilter.value = match;
   }
 }
 
+function hasActiveFilters() {
+  const query = (searchInput?.value || "").trim();
+  const category = categoryFilter?.value || "all";
+  const minRating = Number(ratingFilter?.value || 0);
+  const minPrice =
+    minPriceFilter?.value !== "" && minPriceFilter?.value !== undefined;
+  const maxPrice =
+    maxPriceFilter?.value !== "" && maxPriceFilter?.value !== undefined;
+  const sort = sortFilter?.value || "default";
+
+  return (
+    query !== "" ||
+    category !== "all" ||
+    minRating > 0 ||
+    minPrice ||
+    maxPrice ||
+    sort !== "default"
+  );
+}
+
+async function ensureAllProductsLoaded() {
+  if (allCatalogLoaded) return;
+  if (catalogFetchPromise) return catalogFetchPromise;
+
+  catalogFetchPromise = (async () => {
+    try {
+      if (loader) loader.hidden = false;
+
+      const fullCatalog = [];
+      let page = 1;
+      const maxPages = 30;
+      const batchSize = 100;
+      let detectedTotal = null;
+
+      while (page <= maxPages) {
+        const res = await fetch(
+          `${BASE_URL}/api/products?Take=${batchSize}&Page=${page}`,
+          { headers: { "X-STEP-KEY": API_KEY } },
+        );
+        if (!res.ok) break;
+
+        const data = await res.json();
+        const items = extractProductsArray(data);
+        if (!items.length) break;
+
+        const totalFromRes = extractTotalItems(data);
+        if (totalFromRes !== null) detectedTotal = totalFromRes;
+
+        const addedCount = mergeUniqueProducts(fullCatalog, items);
+        for (const p of items) {
+          const cat = getProductCategory(p);
+          if (cat && normalizeKey(cat)) {
+            knownCategories.add(String(cat).trim());
+          }
+        }
+
+        if (detectedTotal !== null) {
+          if (fullCatalog.length >= detectedTotal || addedCount === 0) break;
+        } else if (items.length < batchSize || addedCount === 0) {
+          break;
+        }
+
+        page += 1;
+      }
+
+      if (fullCatalog.length > 0) {
+        allProducts = fullCatalog;
+        allCatalogLoaded = true;
+        if (detectedTotal !== null) {
+          serverTotalItems = detectedTotal;
+          totalPages = Math.max(1, Math.ceil(detectedTotal / PAGE_SIZE));
+        } else {
+          totalPages = Math.max(
+            totalPages,
+            Math.ceil(allProducts.length / PAGE_SIZE),
+          );
+        }
+        hasMoreOnServer = currentPage < totalPages;
+        populateCategories(allProducts);
+      }
+    } catch (err) {
+      console.warn("Catalog preload error:", err);
+    } finally {
+      if (loader) loader.hidden = true;
+      catalogFetchPromise = null;
+    }
+  })();
+
+  return catalogFetchPromise;
+}
+
+async function loadCategoriesFromApi() {
+  try {
+    const res = await fetch(`${BASE_URL}/api/categories`, {
+      headers: { "X-STEP-KEY": API_KEY },
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const list = Array.isArray(data)
+      ? data
+      : data?.categories || data?.items || data?.data || [];
+    if (!Array.isArray(list)) return;
+
+    for (const item of list) {
+      const name =
+        typeof item === "string"
+          ? item
+          : item?.name || item?.title || item?.categoryName;
+      if (name && normalizeKey(name)) {
+        knownCategories.add(String(name).trim());
+      }
+    }
+    populateCategories(allProducts);
+  } catch (err) {
+    console.warn("Categories endpoint fallback:", err);
+  }
+}
+
+function getSourceProductsForView() {
+  if (hasActiveFilters()) return allProducts;
+  if (pageProducts.length > 0) return pageProducts;
+  return allProducts;
+}
+
 function getFilteredProducts() {
+  const source = getSourceProductsForView();
   const query = (searchInput?.value || "").trim().toLowerCase();
   const category = categoryFilter?.value || "all";
+  const categoryKey = normalizeKey(category);
   const minRating = Number(ratingFilter?.value || 0);
   const minPrice =
     minPriceFilter?.value !== "" && minPriceFilter?.value !== undefined
@@ -229,11 +428,12 @@ function getFilteredProducts() {
       : null;
   const sort = sortFilter?.value || "default";
 
-  let list = allProducts.filter((product) => {
+  let list = source.filter((product) => {
     const name = getProductName(product).toLowerCase();
     const desc = getProductDescription(product).toLowerCase();
     const brand = getProductBrand(product).toLowerCase();
     const cat = getProductCategory(product);
+    const catKey = normalizeKey(cat);
     const rating = getProductRating(product);
     const price = getProductPriceNumber(product);
 
@@ -242,12 +442,14 @@ function getFilteredProducts() {
       !name.includes(query) &&
       !desc.includes(query) &&
       !brand.includes(query) &&
-      !cat.toLowerCase().includes(query)
+      !catKey.includes(query)
     ) {
       return false;
     }
 
-    if (category !== "all" && cat !== category) return false;
+    if (category !== "all" && catKey !== categoryKey) {
+      return false;
+    }
     if (minRating > 0 && rating < minRating) return false;
     if (minPrice !== null && Number.isFinite(minPrice) && price < minPrice)
       return false;
@@ -257,9 +459,7 @@ function getFilteredProducts() {
     return true;
   });
 
-  if (sort === "rating-desc") {
-    list = [...list].sort((a, b) => getProductRating(b) - getProductRating(a));
-  } else if (sort === "price-asc") {
+  if (sort === "price-asc") {
     list = [...list].sort(
       (a, b) => getProductPriceNumber(a) - getProductPriceNumber(b),
     );
@@ -267,10 +467,10 @@ function getFilteredProducts() {
     list = [...list].sort(
       (a, b) => getProductPriceNumber(b) - getProductPriceNumber(a),
     );
-  } else if (sort === "name-asc") {
-    list = [...list].sort((a, b) =>
-      getProductName(a).localeCompare(getProductName(b), "ka"),
-    );
+  } else if (sort === "rating-asc") {
+    list = [...list].sort((a, b) => getProductRating(a) - getProductRating(b));
+  } else if (sort === "rating-desc") {
+    list = [...list].sort((a, b) => getProductRating(b) - getProductRating(a));
   }
 
   return list;
@@ -289,7 +489,7 @@ function openProductModal(product) {
   const name = getProductName(product);
   const description = getProductDescription(product);
   const price = product.price ?? product.unitPrice ?? "—";
-  const category = getProductCategory(product);
+  const category = getProductCategory(product) || "ზოგადი";
   const brand = getProductBrand(product);
   const stock = product.stock ?? product.quantity ?? product.inStock ?? null;
   const stockText =
@@ -383,6 +583,48 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+function renderPagination() {
+  if (!paginationBar) return;
+
+  const activeFilters = hasActiveFilters();
+  if (visibleProducts.length === 0) {
+    paginationBar.hidden = true;
+    return;
+  }
+
+  paginationBar.hidden = false;
+
+  const hasMoreForCurrentView = activeFilters
+    ? false
+    : currentPage < totalPages ||
+      (hasMoreOnServer &&
+        (serverTotalItems === null || pageProducts.length < serverTotalItems));
+
+  if (prevPageBtn) {
+    prevPageBtn.disabled = activeFilters || currentPage <= 1 || isLoadingProducts;
+  }
+  if (nextPageBtn) {
+    nextPageBtn.disabled = !hasMoreForCurrentView || isLoadingProducts;
+  }
+  if (loadMoreBtn) {
+    loadMoreBtn.hidden = !hasMoreForCurrentView;
+    loadMoreBtn.disabled = !hasMoreForCurrentView || isLoadingProducts;
+  }
+}
+
+function showLoadError(message, page = currentPage) {
+  if (!productsContainer) return;
+  productsContainer.innerHTML = `
+    <div class="empty-state error-state">
+      <p>${escapeHtml(message)}</p>
+      <button type="button" class="btn" id="retryLoadBtn">თავიდან ცდა</button>
+    </div>
+  `;
+  document.getElementById("retryLoadBtn")?.addEventListener("click", () => {
+    loadProducts({ page, append: false });
+  });
+}
+
 function renderProducts(products) {
   if (!productsContainer) return;
 
@@ -408,7 +650,7 @@ function renderProducts(products) {
         "";
       const name = getProductName(product);
       const price = product.price ?? product.unitPrice ?? "";
-      const badge = getProductCategory(product);
+      const badge = getProductCategory(product) || "ზოგადი";
       const id = product.id ?? product.productId ?? "";
 
       return `
@@ -428,8 +670,12 @@ function renderProducts(products) {
     .join("");
 }
 
-function applyFilters() {
+async function applyFilters() {
+  if (hasActiveFilters() && !allCatalogLoaded) {
+    await ensureAllProductsLoaded();
+  }
   renderProducts(getFilteredProducts());
+  renderPagination();
 }
 
 [
@@ -442,7 +688,9 @@ function applyFilters() {
 ].forEach((el) => {
   if (!el) return;
   const eventName = el.tagName === "INPUT" ? "input" : "change";
-  el.addEventListener(eventName, applyFilters);
+  el.addEventListener(eventName, () => {
+    applyFilters();
+  });
 });
 
 if (resetFiltersBtn) {
@@ -472,13 +720,16 @@ if (productsContainer) {
   });
 }
 
-async function loadProducts() {
-  if (!productsContainer) return;
+async function loadProducts({ page = 1, append = false } = {}) {
+  if (!productsContainer || isLoadingProducts) return;
 
+  isLoadingProducts = true;
+  currentPage = page;
   if (loader) loader.hidden = false;
+  renderPagination();
 
   const endpoints = [
-    `${BASE_URL}/api/products?Take=12&Page=1`,
+    `${BASE_URL}/api/products?Take=${PAGE_SIZE}&Page=${page}`,
     `${BASE_URL}/api/products`,
   ];
 
@@ -494,7 +745,7 @@ async function loadProducts() {
       });
 
       if (!res.ok) {
-        lastError = new Error(`HTTP ${res.status}`);
+        lastError = new Error(`სერვერის შეცდომა (HTTP ${res.status})`);
         continue;
       }
 
@@ -502,29 +753,79 @@ async function loadProducts() {
       console.log("API response from", url, data);
       const parsed = extractProductsArray(data);
       if (parsed.length > 0) {
-        allProducts = parsed;
+        const totalItems = extractTotalItems(data);
+        if (totalItems !== null) serverTotalItems = totalItems;
+
+        totalPages = extractTotalPages(data, parsed.length);
+
+        let addedCount = 0;
+        if (append) {
+          addedCount = mergeUniqueProducts(pageProducts, parsed);
+        } else {
+          pageProducts = [];
+          addedCount = mergeUniqueProducts(pageProducts, parsed);
+        }
+
+        mergeUniqueProducts(allProducts, parsed);
+
+        if (serverTotalItems !== null) {
+          hasMoreOnServer =
+            page < totalPages &&
+            pageProducts.length < serverTotalItems &&
+            addedCount > 0;
+        } else {
+          hasMoreOnServer =
+            parsed.length >= PAGE_SIZE && addedCount > 0 && page < totalPages;
+        }
+
         populateCategories(allProducts);
-        applyFilters();
+        await applyFilters();
         return;
       }
     }
 
-    const fallbackProducts = extractProductsArray(data);
-    if (fallbackProducts.length > 0) {
-      allProducts = fallbackProducts;
-      populateCategories(allProducts);
-      applyFilters();
-      return;
+    hasMoreOnServer = false;
+    if (lastError) throw lastError;
+    if (!append) {
+      showLoadError("პროდუქტები ვერ ჩაიტვირთა, სცადე თავიდან.", page);
     }
-
-    if (lastError) {
-      throw lastError;
+  } catch (err) {
+    console.error("loadProducts error:", err);
+    if (!append) {
+      showLoadError(
+        err?.message || "კავშირის შეცდომა. სცადე თავიდან.",
+        page,
+      );
+    } else if (resultsCount) {
+      resultsCount.textContent = "მეტი პროდუქტის ჩატვირთვა ვერ მოხერხდა.";
     }
-
-    productsContainer.textContent = "ვერ ჩაიტვირთა, სცადე თავიდან";
   } finally {
+    isLoadingProducts = false;
     if (loader) loader.hidden = true;
+    renderPagination();
   }
 }
 
-loadProducts();
+prevPageBtn?.addEventListener("click", () => {
+  if (!hasActiveFilters() && currentPage > 1) {
+    loadProducts({ page: currentPage - 1, append: false });
+  }
+});
+
+nextPageBtn?.addEventListener("click", () => {
+  if (!hasActiveFilters() && (currentPage < totalPages || hasMoreOnServer)) {
+    loadProducts({ page: currentPage + 1, append: false });
+  }
+});
+
+loadMoreBtn?.addEventListener("click", () => {
+  if (!hasActiveFilters() && (currentPage < totalPages || hasMoreOnServer)) {
+    loadProducts({ page: currentPage + 1, append: true });
+  } else {
+    renderPagination();
+  }
+});
+
+populateCategories([]);
+loadCategoriesFromApi();
+loadProducts({ page: 1, append: false });
