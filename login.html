@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="./css/style.css" />
     <link rel="stylesheet" href="./css/login.css" />
+    <script src="./js/api.js" defer></script>
     <script src="./js/main.js" defer></script>
     <script src="./js/login.js" defer></script>
     <link
@@ -69,7 +70,8 @@
           </button>
           <a href="index.html">მთავარი</a>
           <a href="cart.html">კალათა</a>
-          <a href="login.html" class="active">შესვლა</a>
+          <a href="profile.html" hidden style="display: none">პროფილი</a>
+          <a href="login.html">შესვლა</a>
         </nav>
 
         <div class="overlay"></div>
@@ -94,7 +96,7 @@
                   required
                   autocomplete="username"
                 />
-                <label for="loginUsername">Username</label>
+                <label for="loginUsername">Username or Email</label>
               </div>
               <div class="input-box">
                 <input
@@ -168,6 +170,24 @@
                 </button>
               </p>
             </form>
+
+            <div id="verifyBox" hidden>
+              <h2 class="form-title">Verify Email</h2>
+              <form id="verifyForm">
+                <div class="input-box">
+                  <input
+                    type="text"
+                    id="verifyCode"
+                    name="code"
+                    placeholder=" "
+                    required
+                    autocomplete="one-time-code"
+                  />
+                  <label for="verifyCode">Verification code</label>
+                </div>
+                <button type="submit" class="btn-submit">Verify</button>
+              </form>
+            </div>
           </section>
 
           <aside class="info-content register" aria-hidden="true">
@@ -183,6 +203,7 @@
         <nav class="footer-nav" aria-label="ქვედა ნავიგაცია">
           <a href="index.html">მთავარი</a>
           <a href="cart.html">კალათა</a>
+          <a href="profile.html" hidden style="display: none">პროფილი</a>
           <a href="login.html">შესვლა</a>
         </nav>
         <p class="footer-copy">© 2027 ყველა უფლება დაცულია.</p>

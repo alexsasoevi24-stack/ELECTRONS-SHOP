@@ -749,10 +749,6 @@ body {
   color: rgba(248, 247, 244, 0.7);
 }
 
-
-
-
-
 .pagination-bar {
   display: flex;
   flex-direction: column;
@@ -782,7 +778,10 @@ body {
   justify-content: center;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease, background 0.2s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    background 0.2s ease;
 }
 
 #prevPageBtn,
@@ -807,6 +806,13 @@ body {
   text-align: center;
 }
 
+.header .nav a.active,
+.header .nav a[aria-current="page"] {
+  color: var(--gold-main, #d4af37);
+  font-weight: 700;
+}
+
+
 
 @media (max-width: 1024px) {
   .filters-grid {
@@ -818,11 +824,6 @@ body {
   }
 }
 
-@media (max-width: 900px) {
-  .products {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-  }
-}
 
 @media (max-width: 720px) {
   .modal-grid {
@@ -919,11 +920,8 @@ body {
   .footer-nav {
     justify-content: center;
   }
-}
 
-@media (max-width: 360px) {
-  .filters-grid,
-  .products {
-    grid-template-columns: 1fr;
+  .lang-switcher--header {
+    display: none;
   }
 }

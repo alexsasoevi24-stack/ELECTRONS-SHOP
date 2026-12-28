@@ -160,9 +160,7 @@ function getProductName(product) {
 }
 
 function getProductCategory(product) {
-  return (
-    product.categoryName || product.category?.name || product.badge || ""
-  );
+  return product.categoryName || product.category?.name || product.badge || "";
 }
 
 function getProductBrand(product) {
@@ -601,7 +599,8 @@ function renderPagination() {
         (serverTotalItems === null || pageProducts.length < serverTotalItems));
 
   if (prevPageBtn) {
-    prevPageBtn.disabled = activeFilters || currentPage <= 1 || isLoadingProducts;
+    prevPageBtn.disabled =
+      activeFilters || currentPage <= 1 || isLoadingProducts;
   }
   if (nextPageBtn) {
     nextPageBtn.disabled = !hasMoreForCurrentView || isLoadingProducts;
@@ -792,10 +791,7 @@ async function loadProducts({ page = 1, append = false } = {}) {
   } catch (err) {
     console.error("loadProducts error:", err);
     if (!append) {
-      showLoadError(
-        err?.message || "კავშირის შეცდომა. სცადე თავიდან.",
-        page,
-      );
+      showLoadError(err?.message || "კავშირის შეცდომა. სცადე თავიდან.", page);
     } else if (resultsCount) {
       resultsCount.textContent = "მეტი პროდუქტის ჩატვირთვა ვერ მოხერხდა.";
     }
@@ -829,3 +825,144 @@ loadMoreBtn?.addEventListener("click", () => {
 populateCategories([]);
 loadCategoriesFromApi();
 loadProducts({ page: 1, append: false });
+
+
+function applyAuthLinksToNav(navEl, isLoggedIn) {
+  if (!navEl) return;
+
+  const loginLink = navEl.querySelector('a[href*="login.html"]');
+  let profileLink = navEl.querySelector('a[href*="profile.html"]');
+
+  if (!profileLink && loginLink) {
+    profileLink = document.createElement("a");
+    profileLink.href = "profile.html";
+    profileLink.textContent = "პროფილი";
+    loginLink.before(profileLink);
+  }
+
+  if (isLoggedIn) {
+    if (loginLink) {
+      loginLink.hidden = true;
+      loginLink.style.display = "none";
+    }
+    if (profileLink) {
+      profileLink.hidden = false;
+      profileLink.style.display = "";
+    }
+  } else {
+    if (loginLink) {
+      loginLink.hidden = false;
+      loginLink.style.display = "";
+    }
+    if (profileLink) {
+      profileLink.hidden = true;
+      profileLink.style.display = "none";
+    }
+  }
+}
+
+function syncHeaderAuthState() {
+  const token = localStorage.getItem("accessToken");
+  const isLoggedIn = Boolean(token && token.trim());
+
+  const headerNav = document.querySelector(".header .nav") || nav;
+  const footerNav = document.querySelector(".footer-nav");
+
+  applyAuthLinksToNav(headerNav, isLoggedIn);
+  applyAuthLinksToNav(footerNav, isLoggedIn);
+}
+
+function syncActiveNavLink() {
+  const navEl = document.querySelector(".header .nav") || nav;
+  if (!navEl) return;
+
+  const currentFile =
+    window.location.pathname.split("/").pop().toLowerCase() || "index.html";
+
+  navEl.querySelectorAll("a[href]").forEach((link) => {
+    const href = (link.getAttribute("href") || "").split("?")[0].split("#")[0];
+    const targetFile = href.split("/").pop().toLowerCase() || "index.html";
+    const isCurrent = targetFile === currentFile && !link.hidden;
+
+    link.classList.toggle("active", isCurrent);
+    if (isCurrent) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  });
+}
+
+function wrapHeaderAuthSync() {
+  syncHeaderAuthState();
+  syncActiveNavLink();
+}
+
+async function addProductToCart(productId, btn) {
+  const token = localStorage.getItem("accessToken");
+  if (!token) {
+    window.location.href = "login.html";
+    return;
+  }
+
+  const originalText = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "ემატება...";
+  }
+
+  try {
+    const res = await fetch(`${BASE_URL}/api/cart/add-to-cart`, {
+      method: "POST",
+      headers: {
+        "X-STEP-KEY": API_KEY,
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        productId: Number(productId) || productId,
+        quantity: 1,
+      }),
+    });
+
+    if (res.status === 401) {
+      localStorage.removeItem("accessToken");
+      wrapHeaderAuthSync();
+      window.location.href = "login.html";
+      return;
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data?.isSuccess === false) {
+      throw new Error(data?.error?.message || data?.message || "ვერ დაემატა");
+    }
+
+    if (btn) btn.textContent = "დაემატა ✓";
+  } catch (err) {
+    console.error("addProductToCart error:", err);
+    if (btn) btn.textContent = "შეცდომა";
+  } finally {
+    setTimeout(() => {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = originalText || "კალათაში";
+      }
+    }, 1500);
+  }
+}
+
+productsContainer?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".card-btn");
+  if (!btn) return;
+  addProductToCart(btn.dataset.id, btn);
+});
+
+modalContent?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".modal-actions .btn");
+  if (!btn) return;
+  addProductToCart(btn.dataset.id, btn);
+});
+
+wrapHeaderAuthSync();
+document.addEventListener("DOMContentLoaded", wrapHeaderAuthSync);
+window.addEventListener("storage", wrapHeaderAuthSync);
