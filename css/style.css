@@ -812,6 +812,33 @@ body {
   font-weight: 700;
 }
 
+.header-inner {
+  gap: 10px;
+}
+
+.header-lang-wrap,
+.home-lang-wrap {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-lang-wrap {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid #f6e6b447;
+  color: #f8f7f4;
+  width: 100%;
+}
+
+.nav-lang-wrap .lang-switcher {
+  background: #f6e6b424;
+  border: 1px solid #f6e6b466;
+}
+
+.nav-lang-wrap .lang-switcher button {
+  color: #fbf0ce;
+}
 
 
 @media (max-width: 1024px) {
@@ -823,7 +850,6 @@ body {
     grid-column: 1 / -1;
   }
 }
-
 
 @media (max-width: 720px) {
   .modal-grid {

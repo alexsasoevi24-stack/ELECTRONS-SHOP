@@ -27,7 +27,7 @@ function setAuthMode(isRegister) {
   }
 }
 
-function showAuthMessage(container, text, isError = false) {
+function showAuthMessage(container, text, isError = false, msgKey = "") {
   if (!container) return;
   let msgEl = container.querySelector(".auth-msg");
   if (!msgEl) {
@@ -38,7 +38,12 @@ function showAuthMessage(container, text, isError = false) {
     msgEl.style.wordBreak = "break-word";
     container.appendChild(msgEl);
   }
-  msgEl.textContent = text;
+  msgEl.dataset.i18nKey = msgKey;
+  msgEl.dataset.i18nError = isError ? "1" : "0";
+  const translated = msgKey && window.LANG?.t ? window.LANG.t(msgKey) : text;
+  const prefix =
+    isError && window.LANG?.t ? `${window.LANG.t("login.errorPrefix")}: ` : "";
+  msgEl.textContent = msgKey ? `${prefix}${translated}` : text;
   msgEl.style.color = isError ? "#e03131" : "#2b8a3e";
 }
 
@@ -115,7 +120,7 @@ document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
   const password = document.getElementById("loginPassword")?.value || "";
 
   if (!identifier || !password) {
-    showAuthMessage(form, "შეავსე ორივე ველი.", true);
+    showAuthMessage(form, "შეავსე ორივე ველი.", true, "login.fillBoth");
     return;
   }
 
@@ -136,13 +141,18 @@ document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
     }
 
     localStorage.setItem("accessToken", token);
-    showAuthMessage(form, "წარმატებით შეხვედი!");
+    showAuthMessage(form, "წარმატებით შეხვედი!", false, "login.success");
     setTimeout(() => {
       window.location.href = "index.html";
     }, 500);
   } catch (err) {
     console.error("login error:", err);
-    showAuthMessage(form, err.message || "შესვლა ვერ მოხერხდა.", true);
+    showAuthMessage(
+      form,
+      err.message || "შესვლა ვერ მოხერხდა.",
+      true,
+      "login.fail",
+    );
   } finally {
     if (submitBtn) submitBtn.disabled = false;
   }
@@ -162,6 +172,7 @@ document
         form,
         "შეამოწმე username, ელფოსტა და პაროლი (მინ. 6 სიმბოლო).",
         true,
+        "login.regValidation",
       );
       return;
     }
@@ -204,9 +215,16 @@ document
         showAuthMessage(
           verifyBox,
           "რეგისტრაცია გაიარა! თუ ელფოსტაზე კოდი მოვიდა, ჩაწერე და დაადასტურე.",
+          false,
+          "login.regVerifySent",
         );
       } else {
-        showAuthMessage(form, "რეგისტრაცია წარმატებულია! ახლა შედი.");
+        showAuthMessage(
+          form,
+          "რეგისტრაცია წარმატებულია! ახლა შედი.",
+          false,
+          "login.regSuccess",
+        );
         setTimeout(() => setAuthMode(false), 800);
       }
     } catch (err) {
@@ -215,6 +233,7 @@ document
         form,
         `შეცდომა (${err.status || ""}): ${err.message}`,
         true,
+        "login.regFail",
       );
     } finally {
       if (submitBtn) submitBtn.disabled = false;
@@ -228,7 +247,12 @@ document.getElementById("verifyForm")?.addEventListener("submit", async (e) => {
   const code = document.getElementById("verifyCode")?.value.trim() || "";
 
   if (!code || !pendingRegisterEmail) {
-    showAuthMessage(verifyBox, "ჩაწერე დადასტურების კოდი.", true);
+    showAuthMessage(
+      verifyBox,
+      "ჩაწერე დადასტურების კოდი.",
+      true,
+      "login.enterCode",
+    );
     return;
   }
 
@@ -241,7 +265,12 @@ document.getElementById("verifyForm")?.addEventListener("submit", async (e) => {
       code,
     });
 
-    showAuthMessage(verifyBox, "ელფოსტა დადასტურდა! გადავდივართ შესვლაზე...");
+    showAuthMessage(
+      verifyBox,
+      "ელფოსტა დადასტურდა! გადავდივართ შესვლაზე...",
+      false,
+      "login.verifySuccess",
+    );
     form.reset();
     setTimeout(() => {
       if (verifyBox) verifyBox.hidden = true;
@@ -250,7 +279,12 @@ document.getElementById("verifyForm")?.addEventListener("submit", async (e) => {
     }, 900);
   } catch (err) {
     console.error("verify error:", err);
-    showAuthMessage(verifyBox, `ვერიფიკაციის შეცდომა: ${err.message}`, true);
+    showAuthMessage(
+      verifyBox,
+      `ვერიფიკაციის შეცდომა: ${err.message}`,
+      true,
+      "login.verifyError",
+    );
   } finally {
     if (submitBtn) submitBtn.disabled = false;
   }

@@ -1,3 +1,22 @@
+function trLang(key, fallback, vars = {}) {
+  if (window.LANG && typeof window.LANG.t === "function") {
+    return window.LANG.t(key, vars);
+  }
+  let out = fallback;
+  for (const [k, v] of Object.entries(vars)) {
+    out = out.replaceAll(`{${k}}`, String(v));
+  }
+  return out;
+}
+
+function trCategory(cat) {
+  if (!cat) return trLang("product.general", "ზოგადი");
+  if (window.LANG && typeof window.LANG.translateCategory === "function") {
+    return window.LANG.translateCategory(cat);
+  }
+  return cat;
+}
+
 const burger = document.querySelector(".burger");
 const nav = document.querySelector(".nav");
 const navClose = document.querySelector(".nav-close");
@@ -64,6 +83,7 @@ let knownCategories = new Set();
 let allCatalogLoaded = false;
 let catalogFetchPromise = null;
 let visibleProducts = [];
+let activeModalProduct = null;
 let currentPage = 1;
 let totalPages = 1;
 let serverTotalItems = null;
@@ -155,7 +175,10 @@ function hashSeed(str) {
 
 function getProductName(product) {
   return (
-    product.name || product.title || product.productName || "უსახელო პროდუქტი"
+    product.name ||
+    product.title ||
+    product.productName ||
+    trLang("product.unnamed", "უსახელო პროდუქტი")
   );
 }
 
@@ -201,44 +224,78 @@ function getProductDescription(product) {
   const raw = (product.description || product.shortDescription || "").trim();
   if (raw) return raw;
 
+  const lang = window.LANG?.get ? window.LANG.get() : "ka";
   const name = getProductName(product);
-  const category = getProductCategory(product) || "ზოგადი";
+  const rawCat = getProductCategory(product) || "general";
+  const category = trCategory(rawCat);
   const brand = getProductBrand(product);
   const price = getProductPriceNumber(product);
   const rating = getProductRating(product);
   const id = String(product.id ?? product.productId ?? name);
   const seed = hashSeed(id + name);
 
-  const openings = [
-    `${brand}-ის ${name} შექმნილია მათთვის, ვისაც ${category} სეგმენტში სისწრაფე და საიმედოობა სჭირდება.`,
-    `${name} გამოირჩევა დაბალანსებული კონსტრუქციით და მარტივად ერგება ${category} კატეგორიის ყოველდღიურ ამოცანებს.`,
-    `პრაქტიკული არჩევანი ${category} მიმართულებით — ${brand} გვთავაზობს ${name}-ს გამძლე კორპუსით.`,
-    `თუ ${category} მოწყობილობას ეძებთ, ${name} კარგ კომბინაციას იძლევა ფუნქციონალსა და კომფორტს შორის.`,
-    `${brand}-ის ეს ვერსია (${name}) ორიენტირებულია სტაბილურ დატვირთვაზე და უპრობლემო ექსპლუატაციაზე.`,
-    `კომპაქტური და გააზრებული მოდელი — ${name} იდეალურია როგორც სახლისთვის, ისე სამუშაო გარემოსთვის.`,
-  ];
+  const templates = {
+    ka: {
+      openings: [
+        `${brand}-ის ${name} შექმნილია მათთვის, ვისაც ${category} სეგმენტში სისწრაფე და საიმედოობა სჭირდება.`,
+        `${name} გამოირჩევა დაბალანსებული კონსტრუქციით და მარტივად ერგება ${category} კატეგორიის ყოველდღიურ ამოცანებს.`,
+        `პრაქტიკული არჩევანი ${category} მიმართულებით — ${brand} გვთავაზობს ${name}-ს გამძლე კორპუსით.`,
+        `თუ ${category} მოწყობილობას ეძებთ, ${name} კარგ კომბინაციას იძლევა ფუნქციონალსა და კომფორტს შორის.`,
+      ],
+      highlights: [
+        `სწრაფი რეაგირება და ენერგოეფექტური მუშაობა მომხმარებლების ${rating.toFixed(1)} შეფასებით ადასტურებს მის ხარისხს.`,
+        `მყარი აწყობა ამცირებს ცვეთის რისკს, ხოლო ${price ? `${price} ₾` : "ხელმისაწვდომი"} პოზიციონირება ბიუჯეტის კონტროლში გეხმარებათ.`,
+        `მარტივი კონფიგურაცია საშუალებას გაძლევთ მოწყობილობა ჩართვისთანავე გამოიყენოთ ზედმეტი დანახარჯების გარეშე.`,
+      ],
+      closings: [
+        `მოყვება სტანდარტული საგარანტიო მხარდაჭერა.`,
+        `მზადაა ყოველდღიური დატვირთვისთვის.`,
+        `კარგი ვარიანტია საჩუქრადაც და პირადი მოხმარებისთვისაც.`,
+      ],
+    },
+    en: {
+      openings: [
+        `${brand}'s ${name} is built for those who need speed and reliability in the ${category} segment.`,
+        `${name} features a balanced design and fits everyday ${category} tasks with ease.`,
+        `A practical choice in ${category} — ${brand} offers ${name} with a durable body.`,
+        `If you are looking for ${category} gear, ${name} combines functionality and comfort.`,
+      ],
+      highlights: [
+        `Fast response and energy-efficient operation are backed by a ${rating.toFixed(1)} user rating.`,
+        `Solid build reduces wear, while ${price ? `${price} ₾` : "accessible"} pricing helps keep your budget in check.`,
+        `Simple setup lets you start using the device right away without extra hassle.`,
+      ],
+      closings: [
+        `Includes standard warranty support.`,
+        `Ready for daily workloads.`,
+        `Great both as a gift and for personal use.`,
+      ],
+    },
+    ru: {
+      openings: [
+        `${name} от ${brand} создан для тех, кому важны скорость и надёжность в категории «${category}».`,
+        `${name} отличается сбалансированной конструкцией и легко справляется с задачами категории «${category}».`,
+        `Практичный выбор в сегменте «${category}» — ${brand} предлагает ${name} в прочном корпусе.`,
+        `Если вы ищете решение в категории «${category}», ${name} удачно сочетает функции и комфорт.`,
+      ],
+      highlights: [
+        `Быстрый отклик и энергоэффективность подтверждаются оценкой ${rating.toFixed(1)}.`,
+        `Надёжная сборка снижает износ, а цена ${price ? `${price} ₾` : "доступного уровня"} помогает контролировать бюджет.`,
+        `Простая настройка позволяет начать работу сразу после включения.`,
+      ],
+      closings: [
+        `Поддерживается стандартная гарантия.`,
+        `Готов к ежедневным нагрузкам.`,
+        `Отличный вариант как для себя, так и в подарок.`,
+      ],
+    },
+  };
 
-  const highlights = [
-    `სწრაფი რეაგირება და ენერგოეფექტური მუშაობა მომხმარებლების ${rating.toFixed(1)} შეფასებით ადასტურებს მის ხარისხს.`,
-    `მყარი აწყობა ამცირებს ცვეთის რისკს, ხოლო ${price ? `${price} ₾` : "ხელმისაწვდომი"} პოზიციონირება ბიუჯეტის კონტროლში გეხმარებათ.`,
-    `მარტივი კონფიგურაცია საშუალებას გაძლევთ მოწყობილობა ჩართვისთანავე გამოიყენოთ ზედმეტი დანახარჯების გარეშე.`,
-    `ოპტიმალურია ხანგრძლივი სესიებისთვის; კონსტრუქცია იცავს კვანძებს გადახურებისა და ზედმეტი ხმაურისგან.`,
-    `თავსებადია სტანდარტულ აქსესუარებთან და ინარჩუნებს სტაბილურ მაჩვენებლებს აქტიური გამოყენებისას.`,
-    `გამოდგება როგორც პირველი შენაძენისთვის, ისე არსებული სისტემის განახლებისთვის.`,
-  ];
-
-  const closing = [
-    `მოყვება სტანდარტული საგარანტიო მხარდაჭერა.`,
-    `რეკომენდებულია მათთვის, ვისაც ზედმეტი ფუნქციების გარეშე შედეგი აინტერესებს.`,
-    `მზადაა ყოველდღიური დატვირთვისთვის.`,
-    `კარგი ვარიანტია საჩუქრადაც და პირადი მოხმარებისთვისაც.`,
-  ];
-
-  const part1 = openings[seed % openings.length];
-  const part2 = highlights[Math.floor(seed / 7) % highlights.length];
-  const part3 = closing[Math.floor(seed / 19) % closing.length];
-
-  return `${part1} ${part2} ${part3}`;
+  const pack = templates[lang] || templates.ka;
+  const p1 = pack.openings[seed % pack.openings.length];
+  const p2 = pack.highlights[Math.floor(seed / 7) % pack.highlights.length];
+  const p3 = pack.closings[Math.floor(seed / 19) % pack.closings.length];
+  return `${p1} ${p2} ${p3}`;
 }
 
 function getStars(rating) {
@@ -271,11 +328,11 @@ function populateCategories(products) {
   );
 
   categoryFilter.innerHTML =
-    `<option value="all">ყველა კატეგორია</option>` +
+    `<option value="all">${escapeHtml(trLang("filters.categoryAll", "ყველა კატეგორია"))}</option>` +
     categories
       .map(
         (cat) =>
-          `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`,
+          `<option value="${escapeHtml(cat)}" data-raw-category="${escapeHtml(cat)}">${escapeHtml(trCategory(cat))}</option>`,
       )
       .join("");
 
@@ -476,6 +533,7 @@ function getFilteredProducts() {
 
 function openProductModal(product) {
   if (!productModal || !modalContent || !product) return;
+  activeModalProduct = product;
 
   const image =
     product.image ||
@@ -487,15 +545,16 @@ function openProductModal(product) {
   const name = getProductName(product);
   const description = getProductDescription(product);
   const price = product.price ?? product.unitPrice ?? "—";
-  const category = getProductCategory(product) || "ზოგადი";
+  const rawCategory = getProductCategory(product) || "ზოგადი";
+  const category = trCategory(rawCategory);
   const brand = getProductBrand(product);
   const stock = product.stock ?? product.quantity ?? product.inStock ?? null;
   const stockText =
     stock === null
-      ? "ხელმისაწვდომია"
+      ? trLang("product.available", "ხელმისაწვდომია")
       : Number(stock) > 0
-        ? `მარაგშია (${stock})`
-        : "ამოწურულია";
+        ? trLang("product.inStock", "მარაგშია ({count})", { count: stock })
+        : trLang("product.outOfStock", "ამოწურულია");
   const rating = getProductRating(product);
   const reviewsCount = getProductReviewsCount(product);
   const id = product.id ?? product.productId ?? "—";
@@ -504,11 +563,11 @@ function openProductModal(product) {
     <div class="modal-grid">
       <div class="modal-media">
         <img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" />
-        <span class="modal-badge">${escapeHtml(category)}</span>
+        <span class="modal-badge" data-raw-category="${escapeHtml(rawCategory)}">${escapeHtml(category)}</span>
       </div>
       <div class="modal-info">
         <div class="modal-header-meta">
-          <div class="modal-rating" title="რეიტინგი">
+          <div class="modal-rating" title="${escapeHtml(trLang("modal.rating", "რეიტინგი"))}">
             <span class="stars">${getStars(rating)}</span>
             <span>${rating.toFixed(1)}</span>
             <span>(${escapeHtml(reviewsCount)})</span>
@@ -519,36 +578,36 @@ function openProductModal(product) {
 
         <div class="modal-price-box">
           <span class="modal-price">${escapeHtml(price)} ₾</span>
-          <span class="modal-price-label">ფასი</span>
+          <span class="modal-price-label">${escapeHtml(trLang("modal.price", "ფასი"))}</span>
         </div>
 
         <div class="modal-specs">
           <div class="spec-item">
-            <span class="spec-label">კატეგორია</span>
+            <span class="spec-label">${escapeHtml(trLang("modal.category", "კატეგორია"))}</span>
             <span class="spec-value">${escapeHtml(category)}</span>
           </div>
           <div class="spec-item">
-            <span class="spec-label">ბრენდი</span>
+            <span class="spec-label">${escapeHtml(trLang("modal.brand", "ბრენდი"))}</span>
             <span class="spec-value">${escapeHtml(brand)}</span>
           </div>
           <div class="spec-item">
-            <span class="spec-label">მდგომარეობა</span>
+            <span class="spec-label">${escapeHtml(trLang("modal.status", "მდგომარეობა"))}</span>
             <span class="spec-value">${escapeHtml(stockText)}</span>
           </div>
           <div class="spec-item">
-            <span class="spec-label">პროდუქტის ID</span>
+            <span class="spec-label">${escapeHtml(trLang("modal.id", "პროდუქტის ID"))}</span>
             <span class="spec-value">#${escapeHtml(id)}</span>
           </div>
         </div>
 
         <div class="modal-desc-block">
-          <h3 class="modal-desc-title">აღწერა</h3>
+          <h3 class="modal-desc-title">${escapeHtml(trLang("modal.desc", "აღწერა"))}</h3>
           <p class="modal-desc-text">${escapeHtml(description)}</p>
         </div>
 
         <div class="modal-actions">
           <button type="button" class="btn" data-id="${escapeHtml(id)}">
-            კალათაში დამატება
+            ${escapeHtml(trLang("product.addToCartFull", "კალათაში დამატება"))}
           </button>
         </div>
       </div>
@@ -562,6 +621,7 @@ function openProductModal(product) {
 
 function closeProductModal() {
   if (!productModal) return;
+  activeModalProduct = null;
   productModal.classList.remove("open");
   productModal.setAttribute("aria-hidden", "true");
   document.body.style.overflow = "";
@@ -616,7 +676,7 @@ function showLoadError(message, page = currentPage) {
   productsContainer.innerHTML = `
     <div class="empty-state error-state">
       <p>${escapeHtml(message)}</p>
-      <button type="button" class="btn" id="retryLoadBtn">თავიდან ცდა</button>
+      <button type="button" class="btn" id="retryLoadBtn">${escapeHtml(trLang("index.retry", "თავიდან ცდა"))}</button>
     </div>
   `;
   document.getElementById("retryLoadBtn")?.addEventListener("click", () => {
@@ -630,11 +690,15 @@ function renderProducts(products) {
   visibleProducts = products;
 
   if (resultsCount) {
-    resultsCount.textContent = `ნაპოვნია: ${products.length} პროდუქტი`;
+    resultsCount.textContent = trLang(
+      "filters.found",
+      "ნაპოვნია: {count} პროდუქტი",
+      { count: products.length },
+    );
   }
 
   if (!products.length) {
-    productsContainer.innerHTML = `<div class="empty-state">შერჩეული ფილტრებით პროდუქტები ვერ მოიძებნა.</div>`;
+    productsContainer.innerHTML = `<div class="empty-state">${escapeHtml(trLang("index.empty", "შერჩეული ფილტრებით პროდუქტები ვერ მოიძებნა."))}</div>`;
     return;
   }
 
@@ -649,19 +713,20 @@ function renderProducts(products) {
         "";
       const name = getProductName(product);
       const price = product.price ?? product.unitPrice ?? "";
-      const badge = getProductCategory(product) || "ზოგადი";
+      const rawBadge = getProductCategory(product) || "ზოგადი";
+      const badge = trCategory(rawBadge);
       const id = product.id ?? product.productId ?? "";
 
       return `
         <article class="card" data-index="${index}">
           <div class="card-media">
             <img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" class="card-img" />
-            <span class="card-badge">${escapeHtml(badge)}</span>
+            <span class="card-badge" data-raw-category="${escapeHtml(rawBadge)}">${escapeHtml(badge)}</span>
           </div>
           <div class="card-body">
             <h3 class="card-title">${escapeHtml(name)}</h3>
             <p class="card-price">${escapeHtml(price)} ₾</p>
-            <button type="button" class="btn card-btn" data-id="${escapeHtml(id)}">კალათაში</button>
+            <button type="button" class="btn card-btn" data-id="${escapeHtml(id)}">${escapeHtml(trLang("product.addToCart", "კალათაში"))}</button>
           </div>
         </article>
       `;
@@ -749,7 +814,6 @@ async function loadProducts({ page = 1, append = false } = {}) {
       }
 
       data = await res.json();
-      console.log("API response from", url, data);
       const parsed = extractProductsArray(data);
       if (parsed.length > 0) {
         const totalItems = extractTotalItems(data);
@@ -786,14 +850,23 @@ async function loadProducts({ page = 1, append = false } = {}) {
     hasMoreOnServer = false;
     if (lastError) throw lastError;
     if (!append) {
-      showLoadError("პროდუქტები ვერ ჩაიტვირთა, სცადე თავიდან.", page);
+      showLoadError(
+        trLang("index.loadError", "პროდუქტები ვერ ჩაიტვირთა, სცადე თავიდან."),
+        page,
+      );
     }
   } catch (err) {
     console.error("loadProducts error:", err);
     if (!append) {
-      showLoadError(err?.message || "კავშირის შეცდომა. სცადე თავიდან.", page);
+      showLoadError(
+        trLang("index.connError", "კავშირის შეცდომა. სცადე თავიდან."),
+        page,
+      );
     } else if (resultsCount) {
-      resultsCount.textContent = "მეტი პროდუქტის ჩატვირთვა ვერ მოხერხდა.";
+      resultsCount.textContent = trLang(
+        "index.loadMoreError",
+        "მეტი პროდუქტის ჩატვირთვა ვერ მოხერხდა.",
+      );
     }
   } finally {
     isLoadingProducts = false;
@@ -826,7 +899,6 @@ populateCategories([]);
 loadCategoriesFromApi();
 loadProducts({ page: 1, append: false });
 
-
 function applyAuthLinksToNav(navEl, isLoggedIn) {
   if (!navEl) return;
 
@@ -836,7 +908,7 @@ function applyAuthLinksToNav(navEl, isLoggedIn) {
   if (!profileLink && loginLink) {
     profileLink = document.createElement("a");
     profileLink.href = "profile.html";
-    profileLink.textContent = "პროფილი";
+    profileLink.textContent = trLang("nav.profile", "პროფილი");
     loginLink.before(profileLink);
   }
 
@@ -908,7 +980,8 @@ async function addProductToCart(productId, btn) {
   const originalText = btn ? btn.textContent : "";
   if (btn) {
     btn.disabled = true;
-    btn.textContent = "ემატება...";
+    btn.dataset.cartState = "adding";
+    btn.textContent = trLang("product.adding", "ემატება...");
   }
 
   try {
@@ -937,15 +1010,24 @@ async function addProductToCart(productId, btn) {
       throw new Error(data?.error?.message || data?.message || "ვერ დაემატა");
     }
 
-    if (btn) btn.textContent = "დაემატა ✓";
+    if (btn) {
+      btn.dataset.cartState = "added";
+      btn.textContent = trLang("product.added", "დაემატა ✓");
+    }
   } catch (err) {
     console.error("addProductToCart error:", err);
-    if (btn) btn.textContent = "შეცდომა";
+    if (btn) {
+      btn.dataset.cartState = "error";
+      btn.textContent = trLang("product.error", "შეცდომა");
+    }
   } finally {
     setTimeout(() => {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = originalText || "კალათაში";
+        delete btn.dataset.cartState;
+        btn.textContent = btn.classList.contains("card-btn")
+          ? trLang("product.addToCart", "კალათაში")
+          : originalText || trLang("product.addToCartFull", "კალათაში დამატება");
       }
     }, 1500);
   }
@@ -966,3 +1048,15 @@ modalContent?.addEventListener("click", (e) => {
 wrapHeaderAuthSync();
 document.addEventListener("DOMContentLoaded", wrapHeaderAuthSync);
 window.addEventListener("storage", wrapHeaderAuthSync);
+
+window.addEventListener("languageChanged", () => {
+  if (allProducts.length || knownCategories.size) {
+    populateCategories(allProducts);
+  }
+  if (visibleProducts.length) {
+    renderProducts(visibleProducts);
+  }
+  if (activeModalProduct && productModal?.classList.contains("open")) {
+    openProductModal(activeModalProduct);
+  }
+});

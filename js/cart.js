@@ -84,14 +84,19 @@ function extractCartItems(data) {
 function renderEmptyCart(
   messageTitle = "კალათა ცარიელია",
   messageBody = "ჯერ არცერთი პროდუქტი არ დაგიმატებია.",
+  titleKey = "cart.emptyTitle",
+  bodyKey = "cart.emptyText",
 ) {
   if (!cartContainer) return;
+  const tTitle = window.LANG?.t ? window.LANG.t(titleKey) : messageTitle;
+  const tBody = window.LANG?.t ? window.LANG.t(bodyKey) : messageBody;
+  const tBtn = window.LANG?.t ? window.LANG.t("cart.viewProducts") : "პროდუქტების ნახვა";
   cartContainer.innerHTML = `
     <div class="empty-panel">
       <div class="empty-icon" aria-hidden="true">🛒</div>
-      <h2>${escapeCartHtml(messageTitle)}</h2>
-      <p>${escapeCartHtml(messageBody)}</p>
-      <a href="index.html" class="btn">პროდუქტების ნახვა</a>
+      <h2 data-i18n-key="${escapeCartHtml(titleKey)}">${escapeCartHtml(tTitle)}</h2>
+      <p data-i18n-key="${escapeCartHtml(bodyKey)}">${escapeCartHtml(tBody)}</p>
+      <a href="index.html" class="btn">${escapeCartHtml(tBtn)}</a>
     </div>
   `;
 }
@@ -113,6 +118,8 @@ async function loadCart() {
     renderEmptyCart(
       "კალათა ვერ ჩაიტვირთა",
       err?.message || "სცადე თავიდან.",
+      "cart.loadErrorTitle",
+      "cart.tryAgain",
     );
   }
 }
@@ -163,11 +170,14 @@ function renderCart(items) {
     })
     .join("");
 
+  const totalLabel = window.LANG?.t ? window.LANG.t("cart.total") : "ჯამი:";
+  const checkoutLabel = window.LANG?.t ? window.LANG.t("cart.checkout") : "შეკვეთის გაფორმება";
+
   cartContainer.innerHTML = `
     ${rowsHtml}
     <div class="cart-footer">
-      <p class="cart-total">ჯამი: <strong>${total.toFixed(2)} ₾</strong></p>
-      <button type="button" class="btn" id="checkoutBtn">შეკვეთის გაფორმება</button>
+      <p class="cart-total">${escapeCartHtml(totalLabel)} <strong>${total.toFixed(2)} ₾</strong></p>
+      <button type="button" class="btn" id="checkoutBtn">${escapeCartHtml(checkoutLabel)}</button>
       <p class="cart-msg" id="cartMsg"></p>
     </div>
   `;
@@ -190,10 +200,20 @@ cartContainer?.addEventListener("click", async (e) => {
           throw err;
         }
       }
-      renderEmptyCart("შეკვეთა მიღებულია!", "მადლობა შენაძენისთვის.");
+      renderEmptyCart(
+        "შეკვეთა მიღებულია!",
+        "მადლობა შენაძენისთვის.",
+        "cart.orderDoneTitle",
+        "cart.orderDoneText",
+      );
     } catch (err) {
       console.error("checkout error:", err);
-      if (msgEl) msgEl.textContent = err?.message || "შეკვეთა ვერ გაფორმდა.";
+      if (msgEl) {
+        msgEl.textContent =
+          (window.LANG?.t ? window.LANG.t("cart.orderError") : null) ||
+          err?.message ||
+          "შეკვეთა ვერ გაფორმდა.";
+      }
       btn.disabled = false;
     }
     return;
@@ -238,7 +258,12 @@ cartContainer?.addEventListener("click", async (e) => {
     }
   } catch (err) {
     console.error("cart action error:", err);
-    if (msgEl) msgEl.textContent = err?.message || "ოპერაცია ვერ შესრულდა.";
+    if (msgEl) {
+      msgEl.textContent =
+        (window.LANG?.t ? window.LANG.t("cart.actionError") : null) ||
+        err?.message ||
+        "ოპერაცია ვერ შესრულდა.";
+    }
   }
 });
 
